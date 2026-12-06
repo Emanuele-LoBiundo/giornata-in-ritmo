@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Giornata in Ritmo</title>
+<meta name="description" content="La tua routine quotidiana: mattino, giorno e sera.">
+<meta name="theme-color" content="#f3f6f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121815" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Ritmo">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: one narrow column, the day as three bands (mattino → giorno → sera), week strip on top */
+:root{
+  --bg:#f3f6f2; --surface:#ffffff; --fg:#1c2620; --muted:#5d6b62; --line:#dde5de;
+  --accent:#1f6f5c; --accent-ink:#ffffff;
+  --dawn:#d98a2b; --day:#2a8a9e; --dusk:#5b4fa3;
+  --done-bg:#e6f1ec;
+  --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body:"Inter", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121815; --surface:#1a221e; --fg:#e7eee9; --muted:#9aa9a0; --line:#2a3530;
+  --accent:#5cc4a6; --accent-ink:#0d1a15;
+  --dawn:#f0a650; --day:#5bbdd1; --dusk:#a397ea; --done-bg:#1d2d27; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121815; --surface:#1a221e; --fg:#e7eee9; --muted:#9aa9a0; --line:#2a3530;
+  --accent:#5cc4a6; --accent-ink:#0d1a15;
+  --dawn:#f0a650; --day:#5bbdd1; --dusk:#a397ea; --done-bg:#1d2d27; color-scheme:dark}
+
+html{-webkit-text-size-adjust:100%}
+*{-webkit-tap-highlight-color:transparent}
+body{margin:0;-webkit-font-smoothing:antialiased;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:calc(env(safe-area-inset-top,0px) + 20px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 40px)}
+.wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+h1,h2{font-family:var(--f-display);margin:0;text-wrap:balance}
+h1{font-size:1.9rem;font-weight:700;letter-spacing:-.01em}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.date{color:var(--muted);font-size:.9rem;text-transform:capitalize}
+.tools{display:flex;gap:8px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;font-size:.88rem;font-weight:500}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.dayb{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;padding:6px 0;border-radius:12px}
+.dayb .wd{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.dayb svg{width:38px;height:38px}
+.dayb .n{font-size:.8rem;font-variant-numeric:tabular-nums}
+.dayb[aria-current="date"]{background:var(--surface);box-shadow:0 0 0 1px var(--line)}
+.dayb.future{opacity:.4;cursor:default}
+
+.summary{display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.summary .big{font-family:var(--f-display);font-size:2.2rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.summary p{margin:0;color:var(--muted);font-size:.9rem}
+.bar{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.track{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.track i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .35s ease}
+
+.note{font-size:.85rem;color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+
+.slot{display:flex;flex-direction:column;gap:8px}
+.slot-h{display:flex;align-items:baseline;gap:10px}
+.slot-h h2{font-size:1.15rem;font-weight:600}
+.slot-h .hrs{font-size:.78rem;color:var(--muted);letter-spacing:.04em}
+.slot-h .cnt{margin-left:auto;font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.slot-h::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c);align-self:center}
+ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.task{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;transition:background .2s}
+.task.done{background:var(--done-bg)}
+.task.done .name{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--c)}
+.check{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--c);background:transparent;display:grid;place-items:center;padding:0}
+.task.done .check{background:var(--c)}
+.check svg{width:14px;height:14px;opacity:0}
+.task.done .check svg{opacity:1}
+.name{flex:1;min-width:0;overflow-wrap:anywhere}
+.streak{font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.streak b{color:var(--c);font-weight:600}
+.del{border:0;background:none;color:var(--muted);font-size:1.2rem;line-height:1;padding:2px 6px;border-radius:8px}
+.del:hover{color:var(--fg);background:var(--line)}
+.empty{font-size:.88rem;color:var(--muted);padding:4px 2px}
+form.add{display:flex;gap:6px}
+form.add input{flex:1;min-width:0;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:12px;padding:8px 12px;font:inherit}
+[hidden]{display:none!important}
+.backup{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.backup .btn{font-size:.8rem;padding:5px 12px}
+.status{font-size:.78rem;color:var(--muted);text-align:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Giornata in Ritmo</h1>
+      <div class="date" id="dateLabel"></div>
+    </div>
+    <div class="tools">
+      <button class="btn" id="todayBtn" type="button" hidden>Torna a oggi</button>
+      <button class="btn" id="editBtn" type="button" aria-pressed="false">Modifica</button>
+    </div>
+  </header>
+
+  <nav class="week" id="week" aria-label="Ultimi sette giorni"></nav>
+
+  <section class="summary" aria-live="polite">
+    <div class="big" id="pct">0%</div>
+    <div class="bar">
+      <p id="sumText"></p>
+      <div class="track"><i id="trackFill" style="width:0"></i></div>
+    </div>
+  </section>
+
+  <div class="note" id="sampleNote" hidden>
+    <span>Questa è una routine di esempio. Tocca «Modifica» per renderla tua.</span>
+    <button class="btn" id="clearBtn" type="button">Parti da zero</button>
+  </div>
+
+  <div id="slots" style="display:flex;flex-direction:column;gap:22px"></div>
+  <div class="status" id="status">Caricamento…</div>
+  <div class="backup">
+    <button class="btn" id="exportBtn" type="button">Salva un backup</button>
+    <label class="btn" for="importFile">Ripristina backup</label>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
+  </div>
+</div>
+
+<script>
+const SLOTS=[
+  {id:"mattino",label:"Mattino",hrs:"6–12",c:"var(--dawn)"},
+  {id:"giorno",label:"Giorno",hrs:"12–18",c:"var(--day)"},
+  {id:"sera",label:"Sera",hrs:"18–24",c:"var(--dusk)"}];
+const SAMPLE=[
+  ["mattino","Bere un bicchiere d'acqua"],["mattino","10 minuti di stretching"],["mattino","Rifare il letto"],
+  ["giorno","Pranzo senza telefono"],["giorno","Camminata di 20 minuti"],
+  ["sera","Preparare le cose per domani"],["sera","Leggere 15 pagine"],["sera","Schermi spenti alle 23"]];
+const uid=()=>Math.random().toString(36).slice(2,10);
+const iso=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
+const addDays=(s,n)=>{const d=new Date(s+"T12:00:00");d.setDate(d.getDate()+n);return iso(d)};
+const TODAY=iso(new Date());
+
+let state=null, sample=false, view=TODAY, editing=false;
+let store=null; // {load, save}
+const $=id=>document.getElementById(id);
+
+function sampleState(){return{v:1,tasks:SAMPLE.map(([slot,name])=>({id:uid(),slot,name})),done:{}}}
+
+/* ---------- storage: on this device ---------- */
+const LS_KEY="giornata-in-ritmo";
+const local={
+  async load(){try{const r=localStorage.getItem(LS_KEY);return r?JSON.parse(r):null}catch{return null}},
+  async save(s){try{localStorage.setItem(LS_KEY,JSON.stringify(s))}catch{}}};
+
+async function initStore(){return{kind:"local",...local}}
+
+let saveTimer=null, saving=false, again=false;
+function persist(){
+  if(sample)return;
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(flush,500);
+}
+async function flush(){
+  if(!store)return;
+  if(saving){again=true;return}
+  saving=true;setStatus("Salvataggio…");
+  try{
+    pruneHistory();
+    await store.save(JSON.parse(JSON.stringify(state)));
+    setStatus("Salvato su questo dispositivo");
+  }catch(e){setStatus("Non sono riuscito a salvare. Riprovo alla prossima modifica.")}
+  saving=false;if(again){again=false;flush()}
+}
+function pruneHistory(){const cut=addDays(TODAY,-180);for(const k of Object.keys(state.done))if(k<cut)delete state.done[k]}
+function setStatus(t){$("status").textContent=t}
+
+/* ---------- logic ---------- */
+const doneOn=(day)=>new Set(state.done[day]||[]);
+function dayRatio(day){
+  if(!state.tasks.length)return 0;
+  const d=doneOn(day);return state.tasks.filter(t=>d.has(t.id)).length/state.tasks.length;
+}
+function streak(taskId){
+  let day=view,n=0;
+  if(!doneOn(day).has(taskId))day=addDays(day,-1);
+  while(doneOn(day).has(taskId)){n++;day=addDays(day,-1)}
+  return n;
+}
+function toggle(taskId){
+  if(sample)adoptSample();
+  const set=doneOn(view);
+  set.has(taskId)?set.delete(taskId):set.add(taskId);
+  state.done[view]=[...set];
+  if(!state.done[view].length)delete state.done[view];
+  render();persist();
+}
+function adoptSample(){sample=false;$("sampleNote").hidden=true}
+
+/* ---------- render ---------- */
+function ring(r){
+  const C=2*Math.PI*15, off=C*(1-r);
+  return `<svg viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="15" fill="none" stroke="var(--line)" stroke-width="4"/>`+
+    (r>0?`<circle cx="19" cy="19" r="15" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${off}" transform="rotate(-90 19 19)"/>`:"")+`</svg>`;
+}
+const fmtLong=s=>new Date(s+"T12:00:00").toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"});
+
+function render(){
+  $("dateLabel").textContent=(view===TODAY?"Oggi, ":"")+fmtLong(view);
+  $("todayBtn").hidden=view===TODAY;
+  $("editBtn").setAttribute("aria-pressed",String(editing));
+  $("editBtn").textContent=editing?"Fatto":"Modifica";
+
+  // week strip: the 7 days ending today
+  const week=$("week");week.textContent="";
+  for(let i=6;i>=0;i--){
+    const day=addDays(TODAY,-i);
+    const b=document.createElement("button");b.type="button";b.className="dayb";
+    if(day===view)b.setAttribute("aria-current","date");
+    const d=new Date(day+"T12:00:00");
+    const r=dayRatio(day);
+    b.innerHTML=`<span class="wd">${d.toLocaleDateString("it-IT",{weekday:"short"}).replace(".","")}</span>${ring(r)}<span class="n">${d.getDate()}</span>`;
+    b.setAttribute("aria-label",`${fmtLong(day)}: ${Math.round(r*100)}% completato`);
+    b.onclick=()=>{view=day;render()};
+    week.append(b);
+  }
+
+  const total=state.tasks.length, done=state.tasks.filter(t=>doneOn(view).has(t.id)).length;
+  const pct=total?Math.round(done/total*100):0;
+  $("pct").textContent=pct+"%";
+  $("trackFill").style.width=pct+"%";
+  $("sumText").textContent=!total?"Nessuna abitudine: aggiungine una con «Modifica».":
+    done===total?"Routine completata. Ottimo lavoro.":`${done} di ${total} fatte, ne mancano ${total-done}`;
+
+  const wrap=$("slots");wrap.textContent="";
+  for(const s of SLOTS){
+    const tasks=state.tasks.filter(t=>t.slot===s.id);
+    const sec=document.createElement("section");sec.className="slot";sec.style.setProperty("--c",s.c);
+    const h=document.createElement("div");h.className="slot-h";
+    const h2=document.createElement("h2");h2.textContent=s.label;
+    const hrs=document.createElement("span");hrs.className="hrs";hrs.textContent=s.hrs;
+    const cnt=document.createElement("span");cnt.className="cnt";
+    cnt.textContent=tasks.length?`${tasks.filter(t=>doneOn(view).has(t.id)).length}/${tasks.length}`:"";
+    h.append(h2,hrs,cnt);sec.append(h);
+
+    const ul=document.createElement("ul");
+    for(const t of tasks){
+      const isDone=doneOn(view).has(t.id);
+      const li=document.createElement("li");li.className="task"+(isDone?" done":"");
+      const cb=document.createElement("button");cb.type="button";cb.className="check";
+      cb.setAttribute("role","checkbox");cb.setAttribute("aria-checked",String(isDone));
+      cb.setAttribute("aria-label",t.name);
+      cb.innerHTML=`<svg viewBox="0 0 16 16" fill="none" stroke="var(--surface)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>`;
+      cb.onclick=()=>toggle(t.id);
+      const nm=document.createElement("span");nm.className="name";nm.textContent=t.name;
+      nm.onclick=()=>toggle(t.id);nm.style.cursor="pointer";
+      li.append(cb,nm);
+      if(editing){
+        const del=document.createElement("button");del.type="button";del.className="del";
+        del.textContent="×";del.setAttribute("aria-label","Elimina "+t.name);
+        del.onclick=()=>{if(sample)adoptSample();state.tasks=state.tasks.filter(x=>x.id!==t.id);render();persist()};
+        li.append(del);
+      }else{
+        const n=streak(t.id);
+        if(n>1){const st=document.createElement("span");st.className="streak";st.innerHTML=`<b>${n}</b> giorni di fila`;li.append(st)}
+      }
+      ul.append(li);
+    }
+    sec.append(ul);
+    if(!tasks.length&&!editing){const e=document.createElement("div");e.className="empty";e.textContent="Niente in questa fascia.";sec.append(e)}
+    if(editing){
+      const f=document.createElement("form");f.className="add";
+      const inp=document.createElement("input");inp.id="add-"+s.id;inp.placeholder="Nuova abitudine per il "+s.label.toLowerCase();inp.maxLength=80;
+      const b=document.createElement("button");b.className="btn primary";b.type="submit";b.textContent="Aggiungi";
+      f.append(inp,b);
+      f.onsubmit=e=>{e.preventDefault();const v=inp.value.trim();if(!v)return;
+        if(sample)adoptSample();state.tasks.push({id:uid(),slot:s.id,name:v});render();persist();
+        const again=$("add-"+s.id);again&&again.focus()};
+      sec.append(f);
+    }
+    wrap.append(sec);
+  }
+}
+
+$("editBtn").onclick=()=>{editing=!editing;render()};
+$("todayBtn").onclick=()=>{view=TODAY;render()};
+$("clearBtn").onclick=()=>{adoptSample();state={v:1,tasks:[],done:{}};editing=true;render();persist()};
+
+
+/* ---------- backup ---------- */
+$("exportBtn").onclick=async()=>{
+  const json=JSON.stringify(state,null,1);
+  const name="giornata-in-ritmo-"+TODAY+".json";
+  const file=new File([json],name,{type:"application/json"});
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"Backup Giornata in Ritmo"});return}
+  }catch(e){if(e&&e.name==="AbortError")return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+};
+$("importFile").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    const data=JSON.parse(await f.text());
+    if(!Array.isArray(data.tasks))throw new Error();
+    state={v:1,tasks:data.tasks.filter(t=>t&&t.id&&t.name&&SLOTS.some(s=>s.id===t.slot)).map(t=>({id:String(t.id),slot:t.slot,name:String(t.name).slice(0,80)})),done:typeof data.done==="object"&&data.done?data.done:{}};
+    adoptSample();render();await flush();setStatus("Backup ripristinato");
+  }catch{setStatus("Questo file non è un backup valido di Giornata in Ritmo.")}
+  e.target.value="";
+};
+
+/* save immediately when the app is hidden or closed */
+function flushNow(){if(saveTimer&&!sample){clearTimeout(saveTimer);saveTimer=null;pruneHistory();local.save(state)}}
+addEventListener("pagehide",flushNow);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)flushNow()});
+
+/* ---------- offline ---------- */
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+
+/* ---------- boot ---------- */
+state=sampleState();sample=true;$("sampleNote").hidden=false;render();
+(async()=>{
+  store=await initStore();
+  let saved=null;
+  saved=await store.load();
+  if(saved&&Array.isArray(saved.tasks)){state={v:1,tasks:saved.tasks,done:saved.done||{}};adoptSample()}
+  setStatus("I tuoi progressi restano su questo dispositivo");
+  render();
+})();
+</script>
+</body>
+</html>
